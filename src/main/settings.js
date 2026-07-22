@@ -11,6 +11,9 @@ function getDefaults() {
     defaultFormat: 'mp4',
     defaultDownloadDir: app.getPath('downloads'),
     autoOpenAfterDownload: false,
+    cookiesBrowser: 'none',
+    cookiesFile: '',
+    lastYtDlpUpdate: 0,
   };
 }
 

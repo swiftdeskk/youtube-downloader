@@ -23,8 +23,16 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('download:progress', handler);
   },
 
+  // yt-dlp self-update status (fires true while updating, false when done)
+  onYtdlpUpdating: (cb) => {
+    const handler = (_e, val) => cb(val);
+    ipcRenderer.on('ytdlp:updating', handler);
+    return () => ipcRenderer.removeListener('ytdlp:updating', handler);
+  },
+
   // Folder dialog
   selectFolder: () => ipcRenderer.invoke('dialog:select-folder'),
+  selectCookiesFile: () => ipcRenderer.invoke('dialog:select-cookies-file'),
 
   // Shell
   openFolder: (p) => ipcRenderer.send('shell:open-folder', p),

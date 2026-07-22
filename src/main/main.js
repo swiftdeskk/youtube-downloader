@@ -2,6 +2,7 @@ const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { setupIpcHandlers } = require('./ipc-handlers');
+const { maybeAutoUpdate } = require('./updater');
 
 let mainWindow;
 
@@ -46,6 +47,12 @@ function createWindow() {
 app.whenReady().then(() => {
   createWindow();
   setupIpcHandlers(mainWindow);
+
+  // Keep yt-dlp fresh in the background so extractors (Facebook, Instagram,
+  // TikTok, YouTube…) don't break as those sites change. Throttled internally.
+  maybeAutoUpdate().then((res) => {
+    if (res && res.updated) console.log('[updater] yt-dlp updated:', res.message);
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

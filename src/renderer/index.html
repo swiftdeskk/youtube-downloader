@@ -233,6 +233,37 @@
           </div>
         </div>
 
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Cookies from browser</div>
+              <div class="setting-desc">Needed for private, age-gated or login-required videos (e.g. many Facebook reels &amp; Instagram). Pick the browser where you're logged in.</div>
+            </div>
+            <select id="sCookiesBrowser" class="select-input">
+              <option value="none">None</option>
+              <option value="chrome">Chrome</option>
+              <option value="edge">Edge</option>
+              <option value="firefox">Firefox</option>
+              <option value="brave">Brave</option>
+              <option value="opera">Opera</option>
+              <option value="vivaldi">Vivaldi</option>
+              <option value="chromium">Chromium</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">Cookies file (cookies.txt)</div>
+              <div class="setting-desc">Most reliable option. Export with a "Get cookies.txt" browser extension. Takes priority over the browser above.</div>
+            </div>
+            <div class="folder-row compact">
+              <input type="text" id="sCookiesFile" class="folder-input" readonly placeholder="No file selected" />
+              <button id="sCookiesBrowseBtn" class="btn-secondary sm">Browse</button>
+              <button id="sCookiesClearBtn" class="btn-secondary sm">Clear</button>
+            </div>
+          </div>
+        </div>
+
         <button id="saveSettingsBtn" class="btn-primary" style="margin-top:24px">Save Settings</button>
       </section>
 

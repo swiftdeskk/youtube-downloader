@@ -2,6 +2,7 @@ const { ipcMain, dialog, shell, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { getVideoInfo, downloadVideo } = require('./downloader');
+const { looksOutdated, updateYtDlp } = require('./updater');
 const { getSettings, saveSettings } = require('./settings');
 const { getHistory, addToHistory, clearHistory, removeFromHistory } = require('./history');
 
@@ -40,18 +41,46 @@ function setupIpcHandlers(mainWindow) {
 
   ipcMain.handle('app:get-icon', () => getAppIconDataUrl());
 
+  // If an error still looks like an extraction/login failure and no cookies
+  // are configured, nudge the user toward the cookies setting.
+  function enrichError(msg) {
+    if (!looksOutdated(msg)) return msg;
+    const s = getSettings();
+    const hasCookies = (s.cookiesFile && fs.existsSync(s.cookiesFile)) ||
+      (s.cookiesBrowser && s.cookiesBrowser !== 'none');
+    if (hasCookies) return msg;
+    return `${msg}\n\nThis video may require you to be logged in. Open Settings → set "Cookies from browser" (or a cookies.txt file) and try again.`;
+  }
+
+  // Runs yt-dlp -U once, notifying the renderer so it can show progress.
+  async function selfUpdate() {
+    mainWindow.webContents.send('ytdlp:updating', true);
+    const res = await updateYtDlp();
+    mainWindow.webContents.send('ytdlp:updating', false);
+    return res;
+  }
+
   // Fetch video info
   ipcMain.handle('video:get-info', async (_e, url) => {
     try {
-      const data = await getVideoInfo(url);
-      return { success: true, data };
+      return { success: true, data: await getVideoInfo(url) };
     } catch (err) {
-      return { success: false, error: err.message };
+      // Outdated extractor? Update yt-dlp and retry once.
+      if (looksOutdated(err.message)) {
+        await selfUpdate();
+        try {
+          return { success: true, data: await getVideoInfo(url) };
+        } catch (err2) {
+          return { success: false, error: enrichError(err2.message) };
+        }
+      }
+      return { success: false, error: enrichError(err.message) };
     }
   });
 
-  // Start download
-  ipcMain.handle('download:start', (_e, { url, format, outputDir, videoInfo }) => {
+  // Runs a single download attempt. Resolves the outcome; does NOT surface
+  // the error to the renderer, so the caller can decide whether to retry first.
+  function attemptDownload({ url, format, outputDir, videoInfo }) {
     return new Promise((resolve) => {
       if (activeDownload) {
         activeDownload.kill();
@@ -63,6 +92,8 @@ function setupIpcHandlers(mainWindow) {
         format,
         outputDir,
         (progress) => {
+          // Don't forward the raw error event; final handling decides that.
+          if (progress.status === 'error') return;
           mainWindow.webContents.send('download:progress', progress);
 
           if (progress.status === 'downloading' && progress.percent != null) {
@@ -85,7 +116,6 @@ function setupIpcHandlers(mainWindow) {
         },
         (err) => {
           mainWindow.setProgressBar(-1);
-          mainWindow.webContents.send('download:progress', { status: 'error', error: err.message });
           activeDownload = null;
           resolve({ success: false, error: err.message });
         }
@@ -95,6 +125,23 @@ function setupIpcHandlers(mainWindow) {
         resolve({ success: false, error: 'Failed to start download process.' });
       }
     });
+  }
+
+  // Start download
+  ipcMain.handle('download:start', async (_e, params) => {
+    let result = await attemptDownload(params);
+
+    // Outdated extractor? Update yt-dlp and retry once before giving up.
+    if (!result.success && looksOutdated(result.error)) {
+      await selfUpdate();
+      result = await attemptDownload(params);
+    }
+
+    if (!result.success && result.error) {
+      result.error = enrichError(result.error);
+      mainWindow.webContents.send('download:progress', { status: 'error', error: result.error });
+    }
+    return result;
   });
 
   // Cancel download
@@ -111,6 +158,18 @@ function setupIpcHandlers(mainWindow) {
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory'],
       title: 'Select Download Folder',
+    });
+    return result.canceled ? null : result.filePaths[0];
+  });
+
+  ipcMain.handle('dialog:select-cookies-file', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      title: 'Select cookies.txt',
+      filters: [
+        { name: 'Cookies', extensions: ['txt'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
     });
     return result.canceled ? null : result.filePaths[0];
   });

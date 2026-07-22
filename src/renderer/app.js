@@ -45,6 +45,10 @@ const clearHistoryBtn= $('clearHistoryBtn');
 const sFolderInput   = $('sFolderInput');
 const sBrowseBtn     = $('sBrowseBtn');
 const sAutoOpen      = $('sAutoOpen');
+const sCookiesBrowser= $('sCookiesBrowser');
+const sCookiesFile   = $('sCookiesFile');
+const sCookiesBrowseBtn = $('sCookiesBrowseBtn');
+const sCookiesClearBtn  = $('sCookiesClearBtn');
 const saveSettingsBtn= $('saveSettingsBtn');
 
 async function init() {
@@ -55,6 +59,8 @@ async function init() {
   folderInput.value = state.downloadFolder;
   sFolderInput.value = state.settings.defaultDownloadDir || '';
   sAutoOpen.checked = !!state.settings.autoOpenAfterDownload;
+  sCookiesBrowser.value = state.settings.cookiesBrowser || 'none';
+  sCookiesFile.value = state.settings.cookiesFile || '';
   setActivePill(document.querySelectorAll('.pill[data-fmt]'), state.format);
   setActivePill(document.querySelectorAll('.pill[data-sfmt]'), state.settings.defaultFormat || 'mp4', 'sfmt');
 
@@ -71,6 +77,19 @@ async function init() {
   }
 
   state.progressCleanup = window.api.onDownloadProgress(handleProgress);
+
+  window.api.onYtdlpUpdating((updating) => {
+    const toast = $('toast');
+    if (updating) {
+      toast.textContent = 'Updating downloader… this may take a moment.';
+      toast.className = 'toast';
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      if (state.isDownloading) progressPhase.textContent = 'Updating downloader…';
+    } else {
+      showToast('Downloader updated. Retrying…');
+    }
+  });
 
   window.api.onMaximizeChange((maximized) => {
     $('btnMaximize').title = maximized ? 'Restore' : 'Maximize';
@@ -144,6 +163,11 @@ function bindEvents() {
     const folder = await window.api.selectFolder();
     if (folder) sFolderInput.value = folder;
   });
+  sCookiesBrowseBtn.addEventListener('click', async () => {
+    const file = await window.api.selectCookiesFile();
+    if (file) sCookiesFile.value = file;
+  });
+  sCookiesClearBtn.addEventListener('click', () => { sCookiesFile.value = ''; });
   saveSettingsBtn.addEventListener('click', saveSettings);
 }
 
@@ -345,6 +369,8 @@ async function saveSettings() {
     defaultFormat: activeFmtBtn ? activeFmtBtn.dataset.sfmt : 'mp4',
     defaultDownloadDir: sFolderInput.value,
     autoOpenAfterDownload: sAutoOpen.checked,
+    cookiesBrowser: sCookiesBrowser.value,
+    cookiesFile: sCookiesFile.value,
   };
 
   const ok = await window.api.saveSettings(newSettings);

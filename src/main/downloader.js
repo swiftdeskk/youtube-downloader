@@ -2,6 +2,25 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { app } = require('electron');
+const { getSettings } = require('./settings');
+
+// Builds yt-dlp cookie args from settings. A cookies.txt file takes priority
+// over pulling cookies from a browser. Needed for login-gated content
+// (many Facebook reels, private Instagram, age-restricted videos…).
+function cookieArgs() {
+  try {
+    const s = getSettings();
+    if (s.cookiesFile && fs.existsSync(s.cookiesFile)) {
+      return ['--cookies', s.cookiesFile];
+    }
+    if (s.cookiesBrowser && s.cookiesBrowser !== 'none') {
+      return ['--cookies-from-browser', s.cookiesBrowser];
+    }
+  } catch {
+    // fall through — no cookies
+  }
+  return [];
+}
 
 function getBinaryPath(name) {
   const ext = process.platform === 'win32' ? '.exe' : '';
@@ -52,6 +71,7 @@ function getVideoInfo(url) {
       '--no-playlist',
       '--no-warnings',
       '--socket-timeout', '15',
+      ...cookieArgs(),
       url,
     ]);
 
@@ -115,12 +135,14 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
   const ffmpegDir = path.dirname(ffmpeg);
   const outputTemplate = path.join(outputDir, '%(title)s.%(ext)s');
 
+  const cookies = cookieArgs();
   const args = format === 'mp3'
     ? [
         '--ffmpeg-location', ffmpegDir,
         '-x', '--audio-format', 'mp3', '--audio-quality', '0',
         '--no-playlist', '--no-continue', '--output', outputTemplate,
         '--newline', '--progress', '--no-warnings',
+        ...cookies,
         url,
       ]
     : [
@@ -129,6 +151,7 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
         '--merge-output-format', 'mp4',
         '--no-playlist', '--no-continue', '--output', outputTemplate,
         '--newline', '--progress', '--no-warnings',
+        ...cookies,
         url,
       ];
 
@@ -138,6 +161,7 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
   let downloadCount = 0;
   let lineBuffer = '';
   let stderrBuffer = '';
+  let lastErrorLine = '';
 
   function processLine(l) {
     if (!l) return;
@@ -203,6 +227,7 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
       if (mergerMatch) { finalFilename = mergerMatch[1].trim(); onProgress({ percent: 100, status: 'merging' }); continue; }
       const convMatch = l.match(/\[(ExtractAudio|ffmpeg)\] Destination: (.+)/);
       if (convMatch) { finalFilename = convMatch[2].trim(); onProgress({ percent: 100, status: 'converting' }); continue; }
+      if (l.startsWith('ERROR:')) lastErrorLine = l;
       console.error('[yt-dlp stderr]', l);
     }
   });
@@ -223,7 +248,7 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
     if (code === 0) {
       onProgress({ percent: 100, status: 'complete', filename: finalFilename, outputDir });
     } else if (code !== null) {
-      onError(new Error(`Download failed (exit code ${code}). The video may be unavailable.`));
+      onError(new Error(lastErrorLine || `Download failed (exit code ${code}). The video may be unavailable.`));
     }
   });
 
