@@ -2,7 +2,7 @@ const { ipcMain, dialog, shell, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { getVideoInfo, downloadVideo } = require('./downloader');
-const { looksOutdated, updateYtDlp } = require('./updater');
+const { looksOutdated, looksRecoverable, updateYtDlp } = require('./updater');
 const { getSettings, saveSettings } = require('./settings');
 const { getHistory, addToHistory, clearHistory, removeFromHistory } = require('./history');
 
@@ -41,15 +41,17 @@ function setupIpcHandlers(mainWindow) {
 
   ipcMain.handle('app:get-icon', () => getAppIconDataUrl());
 
-  // If an error still looks like an extraction/login failure and no cookies
-  // are configured, nudge the user toward the cookies setting.
-  function enrichError(msg) {
+  // Solo Facebook puede requerir cookies; nunca se sugieren para YouTube.
+  function enrichError(msg, url) {
     if (!looksOutdated(msg)) return msg;
+    let isFacebook = false;
+    try { isFacebook = new URL(url).hostname.toLowerCase().endsWith('facebook.com') || new URL(url).hostname.toLowerCase() === 'fb.watch'; } catch {}
+    if (!isFacebook) return msg;
     const s = getSettings();
     const hasCookies = (s.cookiesFile && fs.existsSync(s.cookiesFile)) ||
       (s.cookiesBrowser && s.cookiesBrowser !== 'none');
     if (hasCookies) return msg;
-    return `${msg}\n\nThis video may require you to be logged in. Open Settings → set "Cookies from browser" (or a cookies.txt file) and try again.`;
+    return `${msg}\n\nEste video de Facebook puede requerir que inicies sesión. Abre Configuración, selecciona las cookies de tu navegador (o un archivo cookies.txt) e inténtalo de nuevo.`;
   }
 
   // Runs yt-dlp -U once, notifying the renderer so it can show progress.
@@ -65,16 +67,17 @@ function setupIpcHandlers(mainWindow) {
     try {
       return { success: true, data: await getVideoInfo(url) };
     } catch (err) {
-      // Outdated extractor? Update yt-dlp and retry once.
-      if (looksOutdated(err.message)) {
+      // Un extractor desactualizado o un "no disponible" temporal se
+      // reintentan una vez tras actualizar yt-dlp.
+      if (looksRecoverable(err.message)) {
         await selfUpdate();
         try {
           return { success: true, data: await getVideoInfo(url) };
         } catch (err2) {
-          return { success: false, error: enrichError(err2.message) };
+          return { success: false, error: enrichError(err2.message, url) };
         }
       }
-      return { success: false, error: enrichError(err.message) };
+      return { success: false, error: enrichError(err.message, url) };
     }
   });
 
@@ -104,7 +107,7 @@ function setupIpcHandlers(mainWindow) {
             mainWindow.setProgressBar(-1);
             addToHistory({
               url,
-              title: videoInfo?.title || 'Unknown',
+              title: videoInfo?.title || 'Desconocido',
               thumbnail: videoInfo?.thumbnail || '',
               format,
               filename: progress.filename,
@@ -122,7 +125,7 @@ function setupIpcHandlers(mainWindow) {
       );
 
       if (!activeDownload) {
-        resolve({ success: false, error: 'Failed to start download process.' });
+        resolve({ success: false, error: 'No se pudo iniciar el proceso de descarga.' });
       }
     });
   }
@@ -131,14 +134,14 @@ function setupIpcHandlers(mainWindow) {
   ipcMain.handle('download:start', async (_e, params) => {
     let result = await attemptDownload(params);
 
-    // Outdated extractor? Update yt-dlp and retry once before giving up.
-    if (!result.success && looksOutdated(result.error)) {
+    // Un extractor desactualizado o un fallo temporal se reintentan una vez.
+    if (!result.success && looksRecoverable(result.error)) {
       await selfUpdate();
       result = await attemptDownload(params);
     }
 
     if (!result.success && result.error) {
-      result.error = enrichError(result.error);
+      result.error = enrichError(result.error, params.url);
       mainWindow.webContents.send('download:progress', { status: 'error', error: result.error });
     }
     return result;
@@ -157,7 +160,7 @@ function setupIpcHandlers(mainWindow) {
   ipcMain.handle('dialog:select-folder', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory'],
-      title: 'Select Download Folder',
+      title: 'Seleccionar carpeta de descarga',
     });
     return result.canceled ? null : result.filePaths[0];
   });
@@ -165,10 +168,10 @@ function setupIpcHandlers(mainWindow) {
   ipcMain.handle('dialog:select-cookies-file', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openFile'],
-      title: 'Select cookies.txt',
+      title: 'Seleccionar cookies.txt',
       filters: [
         { name: 'Cookies', extensions: ['txt'] },
-        { name: 'All Files', extensions: ['*'] },
+        { name: 'Todos los archivos', extensions: ['*'] },
       ],
     });
     return result.canceled ? null : result.filePaths[0];

@@ -81,18 +81,18 @@ async function init() {
   window.api.onYtdlpUpdating((updating) => {
     const toast = $('toast');
     if (updating) {
-      toast.textContent = 'Updating downloader… this may take a moment.';
+      toast.textContent = 'Actualizando el descargador… esto puede tardar un momento.';
       toast.className = 'toast';
       toast.classList.remove('hidden');
       clearTimeout(toast._timer);
-      if (state.isDownloading) progressPhase.textContent = 'Updating downloader…';
+      if (state.isDownloading) progressPhase.textContent = 'Actualizando el descargador…';
     } else {
-      showToast('Downloader updated. Retrying…');
+      showToast('Descargador actualizado. Reintentando…');
     }
   });
 
   window.api.onMaximizeChange((maximized) => {
-    $('btnMaximize').title = maximized ? 'Restore' : 'Maximize';
+    $('btnMaximize').title = maximized ? 'Restaurar' : 'Maximizar';
   });
 
   bindEvents();
@@ -149,7 +149,7 @@ function bindEvents() {
 
   // History
   clearHistoryBtn.addEventListener('click', async () => {
-    const ok = await confirm2('Clear all download history?');
+    const ok = await confirm2('¿Quieres borrar todo el historial de descargas?');
     if (ok) { await window.api.clearHistory(); renderHistory(); }
   });
 
@@ -218,7 +218,7 @@ function setFetchLoading(on) {
 async function startDownload() {
   if (!state.videoInfo) return;
   if (!state.downloadFolder) {
-    showToast('Please select a download folder first.', 'error');
+    showToast('Primero selecciona una carpeta de descarga.', 'error');
     return;
   }
   if (state.isDownloading) return;
@@ -229,7 +229,7 @@ async function startDownload() {
   hide(errorBlock);
   downloadBtn.disabled = true;
   show(progressBlock);
-  setProgress(0, 'Preparing…');
+  setProgress(0, 'Preparando…');
 
   const result = await window.api.startDownload({
     url: urlInput.value.trim(),
@@ -244,7 +244,7 @@ async function startDownload() {
   if (result.success) {
     state.lastFilePath = result.filename || '';
     hide(progressBlock);
-    successFilename.textContent = result.filename ? result.filename.split(/[\\/]/).pop() : 'File saved';
+    successFilename.textContent = result.filename ? result.filename.split(/[\\/]/).pop() : 'Archivo guardado';
     show(successBlock);
 
     if (state.settings.autoOpenAfterDownload && state.lastFilePath) {
@@ -261,7 +261,7 @@ function cancelDownload() {
   state.isDownloading = false;
   downloadBtn.disabled = false;
   hide(progressBlock);
-  showToast('Download cancelled.');
+  showToast('Descarga cancelada.');
 }
 
 function handleProgress(data) {
@@ -269,27 +269,27 @@ function handleProgress(data) {
 
   switch (data.status) {
     case 'downloading': {
-      const phaseLabel = data.phase === 'audio' ? 'Downloading audio…' : 'Downloading…';
+      const phaseLabel = data.phase === 'audio' ? 'Descargando audio…' : 'Descargando…';
       progressPhase.textContent = phaseLabel;
       setProgress(data.percent || 0);
       pSpeed.textContent = data.speed || '—';
-      pEta.textContent = data.eta ? `ETA ${data.eta}` : '';
+      pEta.textContent = data.eta ? `Tiempo restante: ${data.eta}` : '';
       pSize.textContent = data.totalSize || '';
       break;
     }
     case 'merging':
-      setProgress(100, 'Merging streams…');
+      setProgress(100, 'Uniendo pistas…');
       pSpeed.textContent = '';
       pEta.textContent = '';
       break;
     case 'converting':
-      setProgress(100, 'Converting to MP3…');
+      setProgress(100, 'Convirtiendo a MP3…');
       pSpeed.textContent = '';
       pEta.textContent = '';
       break;
     case 'error':
       hide(progressBlock);
-      showError(data.error || 'An unknown error occurred.');
+      showError(data.error || 'Ocurrió un error desconocido.');
       state.isDownloading = false;
       downloadBtn.disabled = false;
       break;
@@ -325,7 +325,7 @@ async function renderHistory() {
     el.dataset.id = item.id;
 
     const dateStr = formatDate(item.date);
-    const baseName = item.filename ? item.filename.split(/[\\/]/).pop() : 'Unknown file';
+    const baseName = item.filename ? item.filename.split(/[\\/]/).pop() : 'Archivo desconocido';
 
     el.innerHTML = `
       <div class="history-thumb">
@@ -339,9 +339,9 @@ async function renderHistory() {
         </div>
       </div>
       <div class="history-actions">
-        ${item.filename ? `<button class="btn-secondary sm" data-action="open">Open</button>` : ''}
-        ${item.filename ? `<button class="btn-secondary sm" data-action="folder">Folder</button>` : ''}
-        <button class="btn-icon" data-action="remove" title="Remove">
+        ${item.filename ? `<button class="btn-secondary sm" data-action="open">Abrir</button>` : ''}
+        ${item.filename ? `<button class="btn-secondary sm" data-action="folder">Carpeta</button>` : ''}
+        <button class="btn-icon" data-action="remove" title="Eliminar">
           <svg viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -376,9 +376,9 @@ async function saveSettings() {
   const ok = await window.api.saveSettings(newSettings);
   if (ok) {
     state.settings = { ...state.settings, ...newSettings };
-    showToast('Settings saved!', 'success');
+    showToast('¡Configuración guardada!', 'success');
   } else {
-    showToast('Failed to save settings.', 'error');
+    showToast('No se pudo guardar la configuración.', 'error');
   }
 }
 
@@ -391,7 +391,7 @@ function hideResults() {
 }
 
 function showError(msg) {
-  errorMsg.textContent = msg || 'An error occurred.';
+  errorMsg.textContent = msg || 'Ocurrió un error.';
   show(errorBlock);
 }
 

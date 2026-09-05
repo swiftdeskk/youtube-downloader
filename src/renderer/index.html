@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,13 +20,13 @@
       <span class="app-title">YT Downloader</span>
     </div>
     <div class="window-controls">
-      <button class="wc-btn" id="btnMinimize" title="Minimize">
+      <button class="wc-btn" id="btnMinimize" title="Minimizar">
         <svg viewBox="0 0 10 1"><rect width="10" height="1" fill="currentColor"/></svg>
       </button>
-      <button class="wc-btn" id="btnMaximize" title="Maximize">
+      <button class="wc-btn" id="btnMaximize" title="Maximizar">
         <svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1" stroke="currentColor" stroke-width="1" fill="none"/></svg>
       </button>
-      <button class="wc-btn close" id="btnClose" title="Close">
+      <button class="wc-btn close" id="btnClose" title="Cerrar">
         <svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
     </div>
@@ -41,21 +41,21 @@
         <svg viewBox="0 0 20 20" fill="none">
           <path d="M10 3v10M6 9l4 4 4-4M4 16h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span>Download</span>
+        <span>Descargar</span>
       </button>
       <button class="nav-btn" data-tab="history">
         <svg viewBox="0 0 20 20" fill="none">
           <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/>
           <path d="M10 7v3.5l2.5 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
-        <span>History</span>
+        <span>Historial</span>
       </button>
       <button class="nav-btn" data-tab="settings">
         <svg viewBox="0 0 20 20" fill="none">
           <circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.6"/>
           <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
-        <span>Settings</span>
+        <span>Configuración</span>
       </button>
     </nav>
 
@@ -71,13 +71,13 @@
               <path d="M10 3C6.13 3 3 6.13 3 10s3.13 7 7 7 7-3.13 7-7-3.13-7-7-7zm0 2a5 5 0 110 10A5 5 0 0110 5z" fill="currentColor" opacity=".4"/>
               <path d="M13.5 7.5l-7 7M8 7h5v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <input type="text" id="urlInput" class="url-input" placeholder="Paste a YouTube, Facebook, Twitter or other video URL…" autocomplete="off" spellcheck="false" />
-            <button id="clearUrlBtn" class="clear-url hidden" title="Clear">
+            <input type="text" id="urlInput" class="url-input" placeholder="Pega una URL de YouTube, Facebook, Twitter u otra plataforma…" autocomplete="off" spellcheck="false" />
+            <button id="clearUrlBtn" class="clear-url hidden" title="Limpiar">
               <svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             </button>
           </div>
           <button id="fetchBtn" class="btn-primary">
-            <span class="btn-label">Fetch</span>
+            <span class="btn-label">Buscar</span>
             <svg class="btn-spinner hidden" viewBox="0 0 20 20"><path d="M10 3a7 7 0 017 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
           </button>
         </div>
@@ -115,10 +115,10 @@
           </div>
 
           <div class="option-group folder-group">
-            <label class="option-label">Save to</label>
+            <label class="option-label">Guardar en</label>
             <div class="folder-row">
-              <input type="text" id="folderInput" class="folder-input" readonly placeholder="Select folder…" />
-              <button id="browseBtn" class="btn-secondary">Browse</button>
+              <input type="text" id="folderInput" class="folder-input" readonly placeholder="Selecciona una carpeta…" />
+              <button id="browseBtn" class="btn-secondary">Explorar</button>
             </div>
           </div>
         </div>
@@ -126,13 +126,13 @@
         <!-- Download Button -->
         <button id="downloadBtn" class="btn-download hidden">
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 3v10M6 9l4 4 4-4M4 16h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download
+          Descargar
         </button>
 
         <!-- Progress Block -->
         <div class="progress-block hidden" id="progressBlock">
           <div class="progress-header">
-            <span class="progress-phase" id="progressPhase">Downloading…</span>
+            <span class="progress-phase" id="progressPhase">Descargando…</span>
             <span class="progress-pct" id="progressPct">0%</span>
           </div>
           <div class="progress-track">
@@ -145,7 +145,7 @@
           </div>
           <button id="cancelBtn" class="btn-cancel">
             <svg viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            Cancel
+            Cancelar
           </button>
         </div>
 
@@ -155,12 +155,12 @@
             <svg viewBox="0 0 20 20" fill="none"><path d="M4 10l5 5 7-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </div>
           <div class="result-info">
-            <div class="result-title">Download complete</div>
+            <div class="result-title">Descarga completada</div>
             <div class="result-filename" id="successFilename">—</div>
           </div>
           <div class="result-actions">
-            <button id="showInFolderBtn" class="btn-secondary sm">Show in Folder</button>
-            <button id="newDownloadBtn" class="btn-primary sm">New Download</button>
+            <button id="showInFolderBtn" class="btn-secondary sm">Mostrar en carpeta</button>
+            <button id="newDownloadBtn" class="btn-primary sm">Nueva descarga</button>
           </div>
         </div>
 
@@ -170,10 +170,10 @@
             <svg viewBox="0 0 20 20" fill="none"><path d="M10 6v5M10 13.5v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8.57 3.5l-6.1 10.5A1.65 1.65 0 003.9 16.5h12.2a1.65 1.65 0 001.43-2.5L11.43 3.5a1.65 1.65 0 00-2.86 0z" stroke="currentColor" stroke-width="1.6"/></svg>
           </div>
           <div class="result-info">
-            <div class="result-title">Download failed</div>
+            <div class="result-title">La descarga falló</div>
             <div class="result-msg" id="errorMsg">—</div>
           </div>
-          <button id="retryBtn" class="btn-primary sm">Retry</button>
+          <button id="retryBtn" class="btn-primary sm">Reintentar</button>
         </div>
 
       </section>
@@ -181,13 +181,13 @@
       <!-- ══ HISTORY TAB ══ -->
       <section class="tab-pane" id="tab-history">
         <div class="pane-header">
-          <h1 class="pane-title">History</h1>
-          <button id="clearHistoryBtn" class="btn-danger-text">Clear all</button>
+          <h1 class="pane-title">Historial</h1>
+          <button id="clearHistoryBtn" class="btn-danger-text">Borrar todo</button>
         </div>
         <div id="historyList" class="history-list">
           <div class="empty-state" id="historyEmpty">
             <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2" opacity=".2"/><path d="M24 16v8.5l4 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4"/></svg>
-            <p>No downloads yet</p>
+            <p>Aún no hay descargas</p>
           </div>
         </div>
       </section>
@@ -195,14 +195,14 @@
       <!-- ══ SETTINGS TAB ══ -->
       <section class="tab-pane" id="tab-settings">
         <div class="pane-header">
-          <h1 class="pane-title">Settings</h1>
+          <h1 class="pane-title">Configuración</h1>
         </div>
 
         <div class="settings-card">
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-name">Default format</div>
-              <div class="setting-desc">Format pre-selected when a URL is fetched</div>
+              <div class="setting-name">Formato predeterminado</div>
+              <div class="setting-desc">Formato preseleccionado al consultar una URL</div>
             </div>
             <div class="format-pills">
               <button class="pill active" id="sFormatMp4" data-sfmt="mp4">MP4</button>
@@ -212,19 +212,19 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-name">Default download folder</div>
-              <div class="setting-desc">Where files are saved by default</div>
+              <div class="setting-name">Carpeta de descarga predeterminada</div>
+              <div class="setting-desc">Ubicación predeterminada para guardar los archivos</div>
             </div>
             <div class="folder-row compact">
               <input type="text" id="sFolderInput" class="folder-input" readonly />
-              <button id="sBrowseBtn" class="btn-secondary sm">Browse</button>
+              <button id="sBrowseBtn" class="btn-secondary sm">Explorar</button>
             </div>
           </div>
 
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-name">Auto-open after download</div>
-              <div class="setting-desc">Open the file automatically when done</div>
+              <div class="setting-name">Abrir después de descargar</div>
+              <div class="setting-desc">Muestra el archivo automáticamente al terminar</div>
             </div>
             <label class="toggle" id="autoOpenToggle">
               <input type="checkbox" id="sAutoOpen" />
@@ -236,11 +236,11 @@
         <div class="settings-card">
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-name">Cookies from browser</div>
-              <div class="setting-desc">Needed for private, age-gated or login-required videos (e.g. many Facebook reels &amp; Instagram). Pick the browser where you're logged in.</div>
+              <div class="setting-name">Cookies de Facebook desde el navegador</div>
+              <div class="setting-desc">Solo se usarán con enlaces de Facebook que requieran iniciar sesión. Elige el navegador donde tengas tu sesión de Facebook.</div>
             </div>
             <select id="sCookiesBrowser" class="select-input">
-              <option value="none">None</option>
+              <option value="none">Ninguno</option>
               <option value="chrome">Chrome</option>
               <option value="edge">Edge</option>
               <option value="firefox">Firefox</option>
@@ -253,18 +253,18 @@
 
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-name">Cookies file (cookies.txt)</div>
-              <div class="setting-desc">Most reliable option. Export with a "Get cookies.txt" browser extension. Takes priority over the browser above.</div>
+              <div class="setting-name">Archivo de cookies de Facebook (cookies.txt)</div>
+              <div class="setting-desc">La opción más confiable para Facebook. Tiene prioridad sobre el navegador seleccionado.</div>
             </div>
             <div class="folder-row compact">
-              <input type="text" id="sCookiesFile" class="folder-input" readonly placeholder="No file selected" />
-              <button id="sCookiesBrowseBtn" class="btn-secondary sm">Browse</button>
-              <button id="sCookiesClearBtn" class="btn-secondary sm">Clear</button>
+              <input type="text" id="sCookiesFile" class="folder-input" readonly placeholder="Ningún archivo seleccionado" />
+              <button id="sCookiesBrowseBtn" class="btn-secondary sm">Explorar</button>
+              <button id="sCookiesClearBtn" class="btn-secondary sm">Limpiar</button>
             </div>
           </div>
         </div>
 
-        <button id="saveSettingsBtn" class="btn-primary" style="margin-top:24px">Save Settings</button>
+        <button id="saveSettingsBtn" class="btn-primary" style="margin-top:24px">Guardar configuración</button>
       </section>
 
     </main>
@@ -276,10 +276,10 @@
   <!-- Confirm Modal -->
   <div class="modal-overlay hidden" id="confirmOverlay">
     <div class="modal">
-      <p class="modal-msg" id="confirmMsg">Are you sure?</p>
+      <p class="modal-msg" id="confirmMsg">¿Estás seguro?</p>
       <div class="modal-actions">
-        <button id="confirmNo" class="btn-secondary">Cancel</button>
-        <button id="confirmYes" class="btn-danger">Confirm</button>
+        <button id="confirmNo" class="btn-secondary">Cancelar</button>
+        <button id="confirmYes" class="btn-danger">Confirmar</button>
       </div>
     </div>
   </div>

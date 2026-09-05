@@ -16,8 +16,25 @@ const OUTDATED_PATTERNS = [
   /not a bug in yt-dlp/i,
 ];
 
+// Algunas plataformas devuelven "Video unavailable" de forma temporal aun
+// cuando el enlace sigue siendo público. Un segundo intento tras actualizar
+// yt-dlp suele resolver esos cambios del extractor.
+const RECOVERABLE_PATTERNS = [
+  ...OUTDATED_PATTERNS,
+  /Video unavailable/i,
+  /This video is not available/i,
+  /No se pudo acceder al video/i,
+  /HTTP Error (429|5\d\d)/i,
+  /timed? out/i,
+  /Unable to download (webpage|API page)/i,
+];
+
 function looksOutdated(msg) {
   return !!msg && OUTDATED_PATTERNS.some((r) => r.test(msg));
+}
+
+function looksRecoverable(msg) {
+  return !!msg && RECOVERABLE_PATTERNS.some((r) => r.test(msg));
 }
 
 function ytdlpPath() {
@@ -47,7 +64,7 @@ function updateYtDlp() {
   return new Promise((resolve) => {
     const p = ytdlpPath();
     if (!p || !fs.existsSync(p)) {
-      return resolve({ ok: false, updated: false, message: 'yt-dlp binary not found' });
+      return resolve({ ok: false, updated: false, message: 'No se encontró el ejecutable de yt-dlp.' });
     }
 
     const proc = spawn(p, ['--update-to', 'nightly']);
@@ -58,7 +75,7 @@ function updateYtDlp() {
 
     const timeout = setTimeout(() => {
       proc.kill();
-      resolve({ ok: false, updated: false, message: 'Update timed out.' });
+      resolve({ ok: false, updated: false, message: 'La actualización agotó el tiempo de espera.' });
     }, 120000);
 
     proc.on('close', (code) => {
@@ -93,4 +110,4 @@ async function maybeAutoUpdate(intervalDays = 3) {
   }
 }
 
-module.exports = { looksOutdated, updateYtDlp, getYtDlpVersion, maybeAutoUpdate };
+module.exports = { looksOutdated, looksRecoverable, updateYtDlp, getYtDlpVersion, maybeAutoUpdate };

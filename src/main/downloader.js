@@ -4,10 +4,20 @@ const fs = require('fs');
 const { app } = require('electron');
 const { getSettings } = require('./settings');
 
-// Builds yt-dlp cookie args from settings. A cookies.txt file takes priority
-// over pulling cookies from a browser. Needed for login-gated content
-// (many Facebook reels, private Instagram, age-restricted videos…).
-function cookieArgs() {
+// Las cookies solo se usan para Facebook: YouTube y el resto se consultan
+// sin sesión para evitar bloqueos o resultados falsos de "no disponible".
+function isFacebookUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'facebook.com' || host.endsWith('.facebook.com') ||
+      host === 'fb.watch' || host.endsWith('.fb.watch');
+  } catch {
+    return false;
+  }
+}
+
+function cookieArgs(url) {
+  if (!isFacebookUrl(url)) return [];
   try {
     const s = getSettings();
     if (s.cookiesFile && fs.existsSync(s.cookiesFile)) {
@@ -35,7 +45,7 @@ function verifyBinary(name) {
   const p = getBinaryPath(name);
   if (!fs.existsSync(p)) {
     throw new Error(
-      `${name} binary not found at:\n${p}\n\nRun "npm run setup" to download required binaries.`
+      `No se encontró el ejecutable de ${name} en:\n${p}\n\nEjecuta "npm run setup" para descargar los archivos necesarios.`
     );
   }
   return p;
@@ -71,7 +81,9 @@ function getVideoInfo(url) {
       '--no-playlist',
       '--no-warnings',
       '--socket-timeout', '15',
-      ...cookieArgs(),
+      '--extractor-retries', '3',
+      '--geo-bypass',
+      ...cookieArgs(url),
       url,
     ]);
 
@@ -83,40 +95,40 @@ function getVideoInfo(url) {
 
     const timeout = setTimeout(() => {
       proc.kill();
-      reject(new Error('Request timed out. Check your internet connection.'));
+      reject(new Error('La solicitud agotó el tiempo de espera. Revisa tu conexión a internet.'));
     }, 30000);
 
     proc.on('close', (code) => {
       clearTimeout(timeout);
       if (code !== 0) {
         const msg = stderr.trim();
-        if (msg.includes('Video unavailable')) return reject(new Error('This video is unavailable or private.'));
-        if (msg.includes('not a valid URL') || msg.includes('Unsupported URL')) return reject(new Error('Invalid or unsupported URL.'));
-        if (msg.includes('Sign in') || msg.includes('age')) return reject(new Error('This video requires sign-in or age verification.'));
-        return reject(new Error(msg.split('\n')[0] || 'Failed to fetch video info.'));
+        if (msg.includes('Video unavailable')) return reject(new Error('No se pudo acceder al video. Comprueba que el enlace sea público y vuelve a intentarlo.'));
+        if (msg.includes('not a valid URL') || msg.includes('Unsupported URL')) return reject(new Error('La URL no es válida o no es compatible.'));
+        if (msg.includes('Sign in') || msg.includes('age')) return reject(new Error('Este video requiere iniciar sesión o verificar la edad.'));
+        return reject(new Error(msg.split('\n')[0] || 'No se pudo obtener la información del video.'));
       }
 
       try {
         const info = JSON.parse(stdout.trim().split('\n')[0]);
         resolve({
-          title: info.title || 'Unknown Title',
+          title: info.title || 'Sin título',
           thumbnail: info.thumbnail || '',
           duration: info.duration || 0,
           durationStr: formatDuration(info.duration),
-          platform: info.extractor_key || 'Unknown',
-          uploader: info.uploader || info.channel || 'Unknown',
+          platform: info.extractor_key || 'Desconocida',
+          uploader: info.uploader || info.channel || 'Desconocido',
           viewCount: info.view_count || null,
           filesize: formatFileSize(info.filesize_approx),
           isPlaylist: !!info._type && info._type === 'playlist',
         });
       } catch {
-        reject(new Error('Failed to parse video information.'));
+        reject(new Error('No se pudo procesar la información del video.'));
       }
     });
 
     proc.on('error', (err) => {
       clearTimeout(timeout);
-      if (err.code === 'ENOENT') reject(new Error('yt-dlp binary not found. Run "npm run setup" first.'));
+      if (err.code === 'ENOENT') reject(new Error('No se encontró yt-dlp. Ejecuta primero "npm run setup".'));
       else reject(err);
     });
   });
@@ -135,13 +147,13 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
   const ffmpegDir = path.dirname(ffmpeg);
   const outputTemplate = path.join(outputDir, '%(title)s.%(ext)s');
 
-  const cookies = cookieArgs();
+  const cookies = cookieArgs(url);
   const args = format === 'mp3'
     ? [
         '--ffmpeg-location', ffmpegDir,
         '-x', '--audio-format', 'mp3', '--audio-quality', '0',
         '--no-playlist', '--no-continue', '--output', outputTemplate,
-        '--newline', '--progress', '--no-warnings',
+        '--newline', '--progress', '--no-warnings', '--retries', '3', '--fragment-retries', '3', '--extractor-retries', '3', '--geo-bypass',
         ...cookies,
         url,
       ]
@@ -150,7 +162,7 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
         '-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best',
         '--merge-output-format', 'mp4',
         '--no-playlist', '--no-continue', '--output', outputTemplate,
-        '--newline', '--progress', '--no-warnings',
+        '--newline', '--progress', '--no-warnings', '--retries', '3', '--fragment-retries', '3', '--extractor-retries', '3', '--geo-bypass',
         ...cookies,
         url,
       ];
@@ -248,12 +260,12 @@ function downloadVideo(url, format, outputDir, onProgress, onError) {
     if (code === 0) {
       onProgress({ percent: 100, status: 'complete', filename: finalFilename, outputDir });
     } else if (code !== null) {
-      onError(new Error(lastErrorLine || `Download failed (exit code ${code}). The video may be unavailable.`));
+      onError(new Error(lastErrorLine || `La descarga falló (código de salida ${code}).`));
     }
   });
 
   proc.on('error', (err) => {
-    if (err.code === 'ENOENT') onError(new Error('yt-dlp binary not found.'));
+    if (err.code === 'ENOENT') onError(new Error('No se encontró yt-dlp.'));
     else onError(err);
   });
 

@@ -35,7 +35,7 @@ function addToHistory(entry) {
       id: Date.now(),
       date: new Date().toISOString(),
       url: entry.url || '',
-      title: entry.title || 'Unknown',
+      title: entry.title || 'Desconocido',
       thumbnail: entry.thumbnail || '',
       format: entry.format || 'mp4',
       filename: entry.filename || '',
